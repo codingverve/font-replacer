@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>Font Replacer</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #161616;
+            color: #f4f4f4;
+            padding: 20px;
+            width: 600px;
+            height: 600px;
+            overflow-y: auto;
+        }
+
+        h1 {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 4px;
+            color: #f4f4f4;
+            letter-spacing: -0.3px;
+        }
+
+        .subtitle {
+            font-size: 11px;
+            color: #8d8d8d;
+            margin-bottom: 24px;
+            font-weight: 400;
+        }
+
+        .section {
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 10px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #6f6f6f;
+            margin-bottom: 10px;
+        }
+
+        .scope-options {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .scope-option {
+            flex: 1;
+            background: #262626;
+            border: 1px solid #3d3d3d;
+            border-radius: 4px;
+            padding: 9px 12px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 400;
+            color: #a8a8a8;
+        }
+
+        .scope-option:hover {
+            background: #2d2d2d;
+            border-color: #525252;
+        }
+
+        .scope-option.active {
+            background: #393939;
+            color: #f4f4f4;
+            border-color: #525252;
+        }
+
+        .scope-option input[type="radio"] {
+            display: none;
+        }
+
+        button {
+            width: 100%;
+            background: #393939;
+            color: #f4f4f4;
+            border: 1px solid #525252;
+            border-radius: 4px;
+            padding: 10px 16px;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            letter-spacing: 0.2px;
+        }
+
+        button:hover {
+            background: #454545;
+            border-color: #6f6f6f;
+        }
+
+        button:active {
+            transform: scale(0.99);
+        }
+
+        button:disabled {
+            background: #262626;
+            color: #6f6f6f;
+            cursor: not-allowed;
+            border-color: #3d3d3d;
+        }
+
+        button.small {
+            width: auto;
+            padding: 6px 12px;
+            font-size: 10px;
+        }
+
+        .font-count {
+            background: #262626;
+            padding: 10px;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 10px;
+            color: #8d8d8d;
+            margin-bottom: 16px;
+            border: 1px solid #3d3d3d;
+        }
+
+        .font-count strong {
+            color: #f4f4f4;
+            font-size: 14px;
+            display: block;
+            margin-bottom: 2px;
+            font-weight: 500;
+        }
+
+        .status-message {
+            padding: 10px 12px;
+            border-radius: 4px;
+            font-size: 11px;
+            margin-bottom: 12px;
+            display: none;
+            border: 1px solid;
+        }
+
+        .status-message.success {
+            background: #1e3a1e;
+            color: #7bc67b;
+            border-color: #2d5a2d;
+        }
+
+        .status-message.error {
+            background: #3a1e1e;
+            color: #f48989;
+            border-color: #5a2d2d;
+        }
+
+        .status-message.info {
+            background: #1e2a3a;
+            color: #78a9ff;
+            border-color: #2d3f5a;
+        }
+
+        .scan-view {
+            display: block;
+        }
+
+        .list-view {
+            display: none;
+        }
+
+        .divider {
+            height: 1px;
+            background: #3d3d3d;
+            margin: 16px 0;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border: 1.5px solid #3d3d3d;
+            border-top-color: #f4f4f4;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Font List Styles */
+        .font-list {
+            margin-top: 12px;
+        }
+
+        .font-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .font-list::-webkit-scrollbar-track {
+            background: #262626;
+            border-radius: 3px;
+        }
+
+        .font-list::-webkit-scrollbar-thumb {
+            background: #3d3d3d;
+            border-radius: 3px;
+        }
+
+        .font-list::-webkit-scrollbar-thumb:hover {
+            background: #525252;
+        }
+
+        .font-row {
+            background: #262626;
+            border: 1px solid #3d3d3d;
+            border-radius: 4px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            display: grid;
+            grid-template-columns: 1fr 1.2fr 1fr auto;
+            gap: 10px;
+            align-items: center;
+            position: relative;
+            overflow: visible;
+        }
+
+        .font-current {
+            font-size: 11px;
+            color: #f4f4f4;
+            font-weight: 500;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .font-current-label {
+            font-size: 9px;
+            color: #6f6f6f;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .back-button {
+            background: #262626;
+            margin-bottom: 16px;
+        }
+
+        .back-button:hover {
+            background: #2d2d2d;
+        }
+
+        /* Custom Searchable Dropdown */
+        .custom-dropdown {
+            position: relative;
+            width: 100%;
+        }
+
+        .dropdown-trigger {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #3d3d3d;
+            border-radius: 4px;
+            font-size: 10px;
+            background: #262626;
+            color: #f4f4f4;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+
+        .dropdown-trigger:hover {
+            border-color: #525252;
+            background: #2d2d2d;
+        }
+
+        .dropdown-trigger.open {
+            border-color: #6f6f6f;
+            background: #2d2d2d;
+        }
+
+        .dropdown-trigger.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .dropdown-arrow {
+            font-size: 8px;
+            color: #8d8d8d;
+            transition: transform 0.15s ease;
+        }
+
+        .dropdown-trigger.open .dropdown-arrow {
+            transform: rotate(180deg);
+        }
+
+        .dropdown-menu {
+            position: fixed;
+            background: #262626;
+            border: 1px solid #525252;
+            border-radius: 4px;
+            z-index: 10000;
+            max-height: 200px;
+            display: none;
+            flex-direction: column;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+        }
+
+        .dropdown-menu.open {
+            display: flex;
+        }
+
+        .dropdown-search {
+            padding: 8px;
+            border-bottom: 1px solid #3d3d3d;
+        }
+
+        .dropdown-search input {
+            width: 100%;
+            padding: 6px 8px;
+            border: 1px solid #3d3d3d;
+            border-radius: 3px;
+            font-size: 10px;
+            background: #1e1e1e;
+            color: #f4f4f4;
+            outline: none;
+        }
+
+        .dropdown-search input:focus {
+            border-color: #6f6f6f;
+        }
+
+        .dropdown-search input::placeholder {
+            color: #6f6f6f;
+        }
+
+        .dropdown-options {
+            overflow-y: auto;
+            max-height: 160px;
+        }
+
+        .dropdown-options::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .dropdown-options::-webkit-scrollbar-track {
+            background: #1e1e1e;
+        }
+
+        .dropdown-options::-webkit-scrollbar-thumb {
+            background: #3d3d3d;
+            border-radius: 3px;
+        }
+
+        .dropdown-option {
+            padding: 8px 10px;
+            font-size: 10px;
+            color: #f4f4f4;
+            cursor: pointer;
+            transition: background 0.1s ease;
+        }
+
+        .dropdown-option:hover {
+            background: #393939;
+        }
+
+        .dropdown-option.selected {
+            background: #2d2d2d;
+            color: #78a9ff;
+        }
+
+        .dropdown-option.no-results {
+            color: #6f6f6f;
+            cursor: default;
+            padding: 12px 10px;
+            text-align: center;
+        }
+
+        .dropdown-option.no-results:hover {
+            background: transparent;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Font Replacer</h1>
+    <p class="subtitle">Scan and replace fonts across your Figma file</p>
+
+    <!-- Scan View -->
+    <div id="scanView" class="scan-view">
+        <div class="section">
+            <div class="section-title">Scan Scope</div>
+            <div class="scope-options">
+                <label class="scope-option active">
+                    <input type="radio" name="scope" value="file" checked>
+                    Entire File
+                </label>
+                <label class="scope-option">
+                    <input type="radio" name="scope" value="page">
+                    Current Page
+                </label>
+                <label class="scope-option">
+                    <input type="radio" name="scope" value="selection">
+                    Selection
+                </label>
+            </div>
+            <button id="scanBtn">Scan Fonts</button>
+        </div>
+
+        <div id="statusMessage" class="status-message"></div>
+    </div>
+
+    <!-- List View -->
+    <div id="listView" class="list-view">
+        <button class="back-button" onclick="backToScan()">← Back to Scan</button>
+
+        <div id="fontCountSection" class="font-count">
+            <strong id="fontCount">0</strong>
+            <span>fonts discovered</span>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="font-list" id="fontList">
+            <!-- Font rows will be generated here -->
+        </div>
+    </div>
+
+    <script>
+        // Get DOM elements
+        const scopeOptions = document.querySelectorAll('.scope-option');
+        const scanBtn = document.getElementById('scanBtn');
+        const statusMessage = document.getElementById('statusMessage');
+        const scanView = document.getElementById('scanView');
+        const listView = document.getElementById('listView');
+        const fontList = document.getElementById('fontList');
+        const fontCount = document.getElementById('fontCount');
+
+        let discoveredFonts = [];
+        let isScanning = false;
+        let allFamilies = [];
+        let fontsByFamily = {};
+        let currentScope = 'file';
+
+        // Request initial font data load
+        parent.postMessage({
+            pluginMessage: { type: 'init' }
+        }, '*');
+
+        // Scope selection handling
+        scopeOptions.forEach(option => {
+            option.addEventListener('click', () => {
+                scopeOptions.forEach(opt => opt.classList.remove('active'));
+                option.classList.add('active');
+                currentScope = option.querySelector('input').value;
+            });
+        });
+
+        // Scan fonts button
+        scanBtn.addEventListener('click', () => {
+            if (isScanning) return;
+
+            const selectedScope = document.querySelector('input[name="scope"]:checked').value;
+            currentScope = selectedScope;
+
+            isScanning = true;
+            scanBtn.innerHTML = '<span class="loading"></span>Scanning...';
+            scanBtn.disabled = true;
+
+            hideStatus();
+
+            parent.postMessage({
+                pluginMessage: {
+                    type: 'scan-fonts',
+                    scope: selectedScope
+                }
+            }, '*');
+        });
+
+        // Back to scan
+        window.backToScan = function () {
+            scanView.style.display = 'block';
+            listView.style.display = 'none';
+            fontList.innerHTML = '';
+        };
+
+        // Handle messages from plugin
+        window.onmessage = (event) => {
+            const msg = event.data.pluginMessage;
+
+            if (msg.type === 'all-fonts-loaded') {
+                allFamilies = msg.families;
+                fontsByFamily = msg.fontsByFamily;
+            }
+
+            if (msg.type === 'scan-complete') {
+                isScanning = false;
+                scanBtn.innerHTML = 'Scan Fonts';
+                scanBtn.disabled = false;
+
+                if (msg.error) {
+                    showStatus(msg.error, 'error');
+                    return;
+                }
+
+                discoveredFonts = msg.fonts;
+
+                if (discoveredFonts.length === 0) {
+                    showStatus('No fonts found in the selected scope', 'info');
+                    return;
+                }
+
+                // Switch to list view
+                displayFontList();
+            }
+
+            if (msg.type === 'replace-complete') {
+                const fontRow = document.querySelector(`[data-font="${CSS.escape(msg.sourceFont)}"]`);
+                if (!fontRow) return;
+
+                const replaceBtn = fontRow.querySelector('.replace-btn');
+                if (!replaceBtn) return;
+
+                if (msg.error) {
+                    replaceBtn.innerHTML = 'Replace';
+                    replaceBtn.disabled = false;
+                    showStatus(msg.error, 'error');
+                } else {
+                    // Update visual to show it was replaced
+                    fontRow.style.opacity = '0.5';
+                    replaceBtn.innerHTML = '✓ Replaced';
+                    replaceBtn.disabled = true;
+                    showStatus(`Replaced ${msg.count} instance(s) of "${msg.sourceFont}"`, 'success');
+                }
+            }
+        };
+
+        // Display font list
+        function displayFontList() {
+            scanView.style.display = 'none';
+            listView.style.display = 'block';
+
+            fontCount.textContent = discoveredFonts.length;
+            fontList.innerHTML = '';
+
+            discoveredFonts.forEach(font => {
+                const row = createFontRow(font);
+                fontList.appendChild(row);
+            });
+        }
+
+        // Create custom searchable dropdown
+        function createSearchableDropdown(options, placeholder, disabled = false) {
+            const container = document.createElement('div');
+            container.className = 'custom-dropdown';
+
+            const trigger = document.createElement('div');
+            trigger.className = 'dropdown-trigger' + (disabled ? ' disabled' : '');
+            trigger.innerHTML = `
+        <span class="dropdown-value">${placeholder}</span>
+        <span class="dropdown-arrow">▼</span>
+      `;
+
+            const menu = document.createElement('div');
+            menu.className = 'dropdown-menu';
+
+            const searchBox = document.createElement('div');
+            searchBox.className = 'dropdown-search';
+            searchBox.innerHTML = '<input type="text" placeholder="Search...">';
+
+            const optionsList = document.createElement('div');
+            optionsList.className = 'dropdown-options';
+
+            menu.appendChild(searchBox);
+            menu.appendChild(optionsList);
+            container.appendChild(trigger);
+            container.appendChild(menu);
+
+            const searchInput = searchBox.querySelector('input');
+            const valueSpan = trigger.querySelector('.dropdown-value');
+
+            let currentValue = '';
+            let currentOptions = [...options];
+            let isOpen = false;
+
+            // Render options
+            function renderOptions(filtered = options) {
+                optionsList.innerHTML = '';
+
+                if (filtered.length === 0) {
+                    const noResults = document.createElement('div');
+                    noResults.className = 'dropdown-option no-results';
+                    noResults.textContent = 'No results found';
+                    optionsList.appendChild(noResults);
+                    return;
+                }
+
+                filtered.forEach(option => {
+                    const optionEl = document.createElement('div');
+                    optionEl.className = 'dropdown-option';
+                    if (option === currentValue) {
+                        optionEl.classList.add('selected');
+                    }
+                    optionEl.textContent = option;
+                    optionEl.addEventListener('click', () => {
+                        currentValue = option;
+                        valueSpan.textContent = option;
+                        closeDropdown();
+
+                        // Trigger change event
+                        container.dispatchEvent(new CustomEvent('change', { detail: { value: option } }));
+                    });
+                    optionsList.appendChild(optionEl);
+                });
+            }
+
+            // Search functionality
+            searchInput.addEventListener('input', () => {
+                const term = searchInput.value.toLowerCase();
+                const filtered = currentOptions.filter(opt => opt.toLowerCase().includes(term));
+                renderOptions(filtered);
+            });
+
+            // Toggle dropdown
+            function toggleDropdown() {
+                if (disabled) return;
+
+                isOpen = !isOpen;
+                if (isOpen) {
+                    openDropdown();
+                } else {
+                    closeDropdown();
+                }
+            }
+
+            function openDropdown() {
+                // Close all other dropdowns
+                document.querySelectorAll('.dropdown-menu.open').forEach(m => {
+                    m.classList.remove('open');
+                    m.previousElementSibling.classList.remove('open');
+                });
+
+                // Calculate position
+                const rect = trigger.getBoundingClientRect();
+                menu.style.top = `${rect.bottom + 4}px`;
+                menu.style.left = `${rect.left}px`;
+                menu.style.width = `${rect.width}px`;
+
+                trigger.classList.add('open');
+                menu.classList.add('open');
+                searchInput.value = '';
+                searchInput.focus();
+                renderOptions(currentOptions);
+                isOpen = true;
+            }
+
+            function closeDropdown() {
+                trigger.classList.remove('open');
+                menu.classList.remove('open');
+                isOpen = false;
+            }
+
+            trigger.addEventListener('click', toggleDropdown);
+
+            // Close on click outside
+            document.addEventListener('click', (e) => {
+                if (!container.contains(e.target)) {
+                    closeDropdown();
+                }
+            });
+
+            // Public methods
+            container.updateOptions = function (newOptions) {
+                currentOptions = [...newOptions];
+                renderOptions(currentOptions);
+            };
+
+            container.getValue = function () {
+                return currentValue;
+            };
+
+            container.setValue = function (value) {
+                currentValue = value;
+                valueSpan.textContent = value || placeholder;
+            };
+
+            container.setDisabled = function (isDisabled) {
+                disabled = isDisabled;
+                if (isDisabled) {
+                    trigger.classList.add('disabled');
+                    closeDropdown();
+                } else {
+                    trigger.classList.remove('disabled');
+                }
+            };
+
+            renderOptions(options);
+
+            return container;
+        }
+
+        // Create font row
+        function createFontRow(currentFont) {
+            const row = document.createElement('div');
+            row.className = 'font-row';
+            row.setAttribute('data-font', currentFont);
+
+            // Current font display
+            const currentCol = document.createElement('div');
+            currentCol.innerHTML = `
+        <div class="font-current-label">Current</div>
+        <div class="font-current" title="${currentFont}">${currentFont}</div>
+      `;
+
+            // Family dropdown
+            const familyDropdown = createSearchableDropdown(allFamilies, 'Select family...');
+
+            // Style dropdown
+            const styleDropdown = createSearchableDropdown([], 'Select style...', true);
+
+            // Update styles when family changes
+            familyDropdown.addEventListener('change', (e) => {
+                const selectedFamily = e.detail.value;
+
+                if (selectedFamily && fontsByFamily[selectedFamily]) {
+                    styleDropdown.updateOptions(fontsByFamily[selectedFamily]);
+                    styleDropdown.setDisabled(false);
+                    styleDropdown.setValue('');
+                } else {
+                    styleDropdown.updateOptions([]);
+                    styleDropdown.setDisabled(true);
+                    styleDropdown.setValue('');
+                }
+
+                updateReplaceButton();
+            });
+
+            styleDropdown.addEventListener('change', updateReplaceButton);
+
+            // Replace button
+            const replaceBtn = document.createElement('button');
+            replaceBtn.className = 'small replace-btn';
+            replaceBtn.textContent = 'Replace';
+            replaceBtn.disabled = true;
+
+            replaceBtn.addEventListener('click', () => {
+                const family = familyDropdown.getValue();
+                const style = styleDropdown.getValue();
+
+                if (!family || !style) return;
+
+                replaceBtn.innerHTML = '<span class="loading"></span>';
+                replaceBtn.disabled = true;
+
+                parent.postMessage({
+                    pluginMessage: {
+                        type: 'replace-font',
+                        sourceFont: currentFont,
+                        targetFont: `${family} - ${style}`,
+                        scope: currentScope
+                    }
+                }, '*');
+            });
+
+            function updateReplaceButton() {
+                replaceBtn.disabled = !familyDropdown.getValue() || !styleDropdown.getValue();
+            }
+
+            row.appendChild(currentCol);
+            row.appendChild(familyDropdown);
+            row.appendChild(styleDropdown);
+            row.appendChild(replaceBtn);
+
+            return row;
+        }
+
+        function showStatus(message, type = 'info') {
+            statusMessage.textContent = message;
+            statusMessage.className = `status-message ${type}`;
+            statusMessage.style.display = 'block';
+
+            setTimeout(() => {
+                hideStatus();
+            }, 5000);
+        }
+
+        function hideStatus() {
+            statusMessage.style.display = 'none';
+        }
+    </script>
+</body>
+
+</html>
